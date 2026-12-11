@@ -267,6 +267,56 @@
   .float { position: absolute; font-size: 56px; animation: floatup 3s ease-out forwards; }
   @keyframes floatup { from { transform: translateY(0) scale(.5); opacity: 0 } 15% { opacity: 1; transform: translateY(-10vh) scale(1) }
     to { transform: translateY(-90vh) scale(1.1); opacity: 0 } }
+  /* ---------- よこむき：ひだりに がめん、みぎに おおきい ボタン ---------- */
+  :root { --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); }
+  #back, #back2 { left: calc(12px + var(--sl)); } #bookBtn { right: calc(12px + var(--sr)); }
+  @media (min-aspect-ratio: 1/1) {
+    #home { padding-left: calc(14px + var(--sl)); padding-right: calc(14px + var(--sr)); }
+    #home h1 { margin: 0 0 10px; }
+    #home .grid { grid-template-columns: repeat(4, 1fr); max-width: 880px; gap: 12px; }
+    #home .card { padding: 10px 6px; }
+    #home .card .ico { font-size: clamp(40px, 11vh, 70px); }
+    #home .card .nm { font-size: clamp(15px, 4.5vh, 22px); }
+    #home .homebook { max-width: 880px; margin-top: 14px; padding: 10px; }
+    #book { padding-left: calc(14px + var(--sl)); padding-right: calc(14px + var(--sr)); }
+    .stickers { grid-template-columns: repeat(8, 1fr); max-width: 880px; }
+
+    #play.on { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto;
+      column-gap: 18px; row-gap: 8px; align-items: center; justify-items: center;
+      padding: calc(56px + var(--st)) calc(18px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl)); }
+    #display { grid-column: 1; grid-row: 1 / 3; height: 100%; }
+    #big { grid-column: 2; grid-row: 1; align-self: end;
+      width: min(52vh, 30vw, 220px); height: min(52vh, 30vw, 220px); font-size: clamp(18px, 5.5vh, 30px); }
+    #hint { grid-column: 2; grid-row: 2; width: min(32vw, 260px); font-size: 16px; min-height: 2.6em; align-self: start; }
+
+    /* がめんの なかみを ひくく ひろく */
+    .reji { width: min(100%, 460px); gap: 6px; }
+    .lcd { min-height: 0; padding: 2px 12px; } #lcd2 { font-size: 24px; } #lcd1 { font-size: 17px; }
+    .tray { min-height: 36px; font-size: 24px; }
+    .good span { font-size: clamp(26px, 8vh, 40px); } .good { padding: 2px 0; }
+    .monitor { height: 110px; } .doorway { height: min(190px, 48vh); }
+    .bus { width: min(100%, 460px); gap: 6px; }
+    .route div span { width: 38px; height: 38px; font-size: 22px; } .route::before { top: 17px; }
+    .road { height: min(86px, 20vh); } .road .scene { bottom: 26%; font-size: 28px; } .road .me { font-size: min(54px, 12vh); }
+    .sign { font-size: 20px; padding: 4px 10px; }
+    .cab { height: min(165px, 40vh); } .ind { font-size: 32px; }
+    .fb { width: min(58px, 14vh); height: min(58px, 14vh); font-size: 20px; } .panel { gap: 10px; padding: 10px; }
+    .cross { flex-direction: row; width: min(100%, 520px); align-items: center; }
+    .cross .top { flex: none; } .zebra { flex: 1; }
+    .signal div { width: 78px; height: min(66px, 15vh); font-size: 38px; }
+    .mwbox { flex-direction: row; gap: 18px; }
+    .mw { width: min(260px, 30vw); height: min(160px, 42vh); }
+    .foods { width: min(190px, 25vw); gap: 8px; } .foods button { font-size: 32px; }
+    .vm { width: min(250px, 40vw); padding: 10px; }
+    .dk { font-size: min(36px, 8vh); padding: 2px 0; } .vm .slot { height: min(64px, 14vh); font-size: 40px; }
+    .gacha .dome { height: min(140px, 36vh); }
+  }
+  /* よこむきで とても ひくい がめん（ちいさい スマホ） */
+  @media (min-aspect-ratio: 1/1) and (max-height: 380px) {
+    .shelf { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .good small { font-size: 12px; }
+    .route { display: none; }
+  }
 </style>
 </head>
 <body>

@@ -1,6 +1,6 @@
 // オフラインでも あそべるようにする Service Worker
 // 中身を更新したら VERSION を上げてください（古いキャッシュが消えます）
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = 'oshite-' + VERSION;
 const ASSETS = [
   './',
