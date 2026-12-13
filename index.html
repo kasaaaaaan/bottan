@@ -207,7 +207,7 @@
   @keyframes fadeio { 0%,100% { opacity: 0 } 8%,92% { opacity: 1 } }
 
   /* じはんき・ガチャ */
-  .vm { width: 250px; background: #e94b4b; border-radius: 16px; padding: 12px; box-shadow: 0 6px 0 #a92f2f; }
+  .vm { width: min(230px, 58vw); background: #e94b4b; border-radius: 16px; padding: 12px; box-shadow: 0 6px 0 #a92f2f; }
   .vm .rows { background: #fff; border-radius: 8px; display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px; }
   .dk { border: none; background: none; font: inherit; color: #4a3b2a; display: flex; flex-direction: column; align-items: center; font-size: 36px; padding: 4px 0; line-height: 1.15; }
   .dk small { font-size: 13px; } .dk i { width: 22px; height: 8px; border-radius: 4px; background: #ddd; margin-top: 2px; }
@@ -229,6 +229,24 @@
   .gacha .turns { font-size: 18px; min-height: 24px; }
   .coinbtn { padding: 8px 20px; font-size: 20px; }
 
+  /* スライド・まわす */
+  .zebra .arrow { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 34px; animation: blink .6s steps(1) infinite; pointer-events: none; }
+  .zebra .kid { touch-action: none; }
+  .vmwrap { display: flex; align-items: center; gap: 12px; }
+  .vm .rows { grid-template-columns: repeat(2, 1fr); }
+  .dk { font-size: 52px; }
+  .vmid { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .vmid .money { margin-top: 0; flex: 1; }
+  .cslot { width: 34px; height: 44px; background: #333; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: box-shadow .15s; }
+  .cslot i { width: 6px; height: 28px; background: #000; border-radius: 3px; box-shadow: 0 0 0 2px #888; }
+  .cslot.hot { box-shadow: 0 0 0 5px #ffd35c; }
+  .coinbox { display: flex; flex-direction: column; align-items: center; font-size: 14px; }
+  .coin { font-size: 56px; line-height: 1.1; transition: transform .3s; touch-action: none; position: relative; z-index: 6; }
+  .coin.used { visibility: hidden; }
+  .gacha .base { height: 82px; }
+  .gacha .grip { position: absolute; left: 10px; right: 10px; top: -30px; bottom: -14px; touch-action: none; }
+  .gacha .handle { width: 66px; height: 66px; margin-left: -33px; top: 38px; font-size: 36px; }
+  .gacha .out { top: 6px; }
   /* シール */
   #bookBtn { position: absolute; top: calc(12px + var(--st)); right: 12px; border: none; border-radius: 999px; background: rgba(255,255,255,.85);
     font: inherit; font-size: 18px; padding: 8px 14px; box-shadow: 0 3px 0 rgba(0,0,0,.12); z-index: 30; color: #4a3b2a; }
@@ -301,14 +319,14 @@
     .sign { font-size: 20px; padding: 4px 10px; }
     .cab { height: min(165px, 40vh); } .ind { font-size: 32px; }
     .fb { width: min(58px, 14vh); height: min(58px, 14vh); font-size: 20px; } .panel { gap: 10px; padding: 10px; }
-    .cross { flex-direction: row; width: min(100%, 520px); align-items: center; }
-    .cross .top { flex: none; } .zebra { flex: 1; }
-    .signal div { width: 78px; height: min(66px, 15vh); font-size: 38px; }
+    .cross { width: min(100%, 460px); gap: 8px; }
+    .zebra { height: min(74px, 18vh); } .zebra .kid { font-size: min(50px, 12vh); }
+    .signal { gap: 6px; padding: 8px; } .signal div { width: 78px; height: min(60px, 12vh); font-size: min(38px, 9vh); }
     .mwbox { flex-direction: row; gap: 18px; }
     .mw { width: min(260px, 30vw); height: min(160px, 42vh); }
     .foods { width: min(190px, 25vw); gap: 8px; } .foods button { font-size: 32px; }
     .vm { width: min(250px, 40vw); padding: 10px; }
-    .dk { font-size: min(36px, 8vh); padding: 2px 0; } .vm .slot { height: min(64px, 14vh); font-size: 40px; }
+    .dk { font-size: min(48px, 11vh); padding: 2px 0; } .vm .slot { height: min(64px, 14vh); font-size: 40px; }
     .gacha .dome { height: min(140px, 36vh); }
   }
   /* よこむきで とても ひくい がめん（ちいさい スマホ） */
@@ -571,36 +589,91 @@ function btn(cls, html) { const b = document.createElement('button'); b.classNam
 SND.coin = () => { tone(2600, 0, .07, 'square', .07); tone(3300, .05, .3, 'sine', .15); };
 SND.psh  = () => { tone(500, 0, .5, 'sawtooth', .04, 120); };
 
+// ならびを まぜて n こ とりだす
+const sample = (a, n = a.length) => { const c = [...a]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c.slice(0, n); };
+// ゆびで ドラッグ（start が false を かえすと うごかない）
+function draggable(el, { start, move, end }) {
+  el.style.touchAction = 'none';
+  el.addEventListener('pointerdown', e => {
+    if (running || (start && start(e) === false)) return;
+    e.preventDefault(); e.stopPropagation(); audio();
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    const sx = e.clientX, sy = e.clientY;
+    const mv = ev => move && move(ev, ev.clientX - sx, ev.clientY - sy);
+    const up = ev => {
+      el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      end && end(ev, ev.clientX - sx, ev.clientY - sy);
+    };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+}
+
 /* ===================== ボタンのしゅるい ===================== */
-const GOODS = [['🍎', 'りんご', 100], ['🍌', 'バナナ', 100], ['🍓', 'いちご', 200],
-               ['🍩', 'ドーナツ', 100], ['🍦', 'アイス', 100], ['🍙', 'おにぎり', 100]];
-const MWFOODS = [['🍕', 'ピザ'], ['🍙', 'おにぎり'], ['🍜', 'ラーメン'], ['🍗', 'チキン'], ['🥟', 'ぎょうざ'], ['🍛', 'カレー']];
-const DRINKS = [['🧃', 'りんごジュース'], ['🥛', 'ぎゅうにゅう'], ['🍵', 'おちゃ'], ['🍊', 'オレンジジュース'], ['🍓', 'いちごミルク'], ['💧', 'おみず']];
+// ※ Fireタブレットでも でる えもじ だけ つかう
+const GOODS = [
+  ['🍎', 'りんご', 100], ['🍌', 'バナナ', 100], ['🍓', 'いちご', 200], ['🍇', 'ぶどう', 200], ['🍑', 'もも', 150],
+  ['🍊', 'みかん', 50], ['🍈', 'メロン', 200], ['🍉', 'すいか', 200], ['🍒', 'さくらんぼ', 150], ['🍍', 'パイナップル', 200],
+  ['🍋', 'レモン', 50], ['🥝', 'キウイ', 100], ['🍐', 'なし', 100], ['🥕', 'にんじん', 50], ['🍅', 'トマト', 100],
+  ['🌽', 'とうもろこし', 100], ['🥦', 'ブロッコリー', 150], ['🥒', 'きゅうり', 50], ['🍆', 'なす', 50], ['🥔', 'じゃがいも', 50],
+  ['🍄', 'きのこ', 100], ['🎃', 'かぼちゃ', 150], ['🍞', 'パン', 150], ['🥐', 'クロワッサン', 100], ['🍩', 'ドーナツ', 100],
+  ['🍪', 'クッキー', 100], ['🍰', 'ケーキ', 200], ['🍮', 'プリン', 100], ['🍦', 'アイス', 100], ['🍫', 'チョコ', 100],
+  ['🍬', 'あめ', 50], ['🍭', 'ペロペロキャンディ', 50], ['🧁', 'カップケーキ', 150], ['🍡', 'おだんご', 100], ['🥛', 'ぎゅうにゅう', 150],
+  ['🥚', 'たまご', 200], ['🧀', 'チーズ', 200], ['🍙', 'おにぎり', 100], ['🍣', 'おすし', 200], ['🍔', 'ハンバーガー', 200],
+  ['🍕', 'ピザ', 200], ['🌭', 'ホットドッグ', 150], ['🍤', 'えびフライ', 200], ['🥟', 'ぎょうざ', 150]];
+const MWFOODS = [['🍕', 'ピザ'], ['🍙', 'おにぎり'], ['🍜', 'ラーメン'], ['🍗', 'チキン'], ['🥟', 'ぎょうざ'], ['🍛', 'カレー'],
+  ['🍝', 'スパゲッティ'], ['🍔', 'ハンバーガー'], ['🌭', 'ホットドッグ'], ['🍚', 'ごはん'], ['🍢', 'おでん'], ['🍠', 'やきいも'],
+  ['🥛', 'ホットミルク'], ['🥣', 'スープ'], ['🍞', 'パン'], ['🍱', 'おべんとう'], ['🍲', 'シチュー'], ['🍿', 'ポップコーン'],
+  ['🍳', 'めだまやき'], ['🥘', 'グラタン'], ['🍤', 'えびフライ'], ['🌮', 'タコス']];
+const DRINKS = [['🧃', 'りんごジュース'], ['🥛', 'ぎゅうにゅう'], ['🍵', 'おちゃ'], ['🍊', 'オレンジジュース'], ['🍓', 'いちごミルク'],
+  ['💧', 'おみず'], ['🍇', 'ぶどうジュース'], ['🍑', 'ももジュース'], ['🍈', 'メロンソーダ'], ['🍌', 'バナナミルク'],
+  ['🍋', 'レモネード'], ['🍍', 'パイナップルジュース'], ['🥝', 'キウイジュース'], ['🥕', 'やさいジュース'], ['🥥', 'ココナッツジュース'],
+  ['☕', 'ココア'], ['🥤', 'スポーツドリンク']];
+const TOYS = [['🦖', 'きょうりゅう'], ['🦕', 'くびながりゅう'], ['🚗', 'くるま'], ['🧸', 'くまのぬいぐるみ'], ['🤖', 'ロボット'],
+  ['🚀', 'ロケット'], ['🦄', 'ユニコーン'], ['🚒', 'しょうぼうしゃ'], ['🚓', 'パトカー'], ['🚑', 'きゅうきゅうしゃ'],
+  ['🚂', 'きかんしゃ'], ['✈️', 'ひこうき'], ['🚁', 'ヘリコプター'], ['⛵', 'ヨット'], ['🐳', 'くじら'], ['🐬', 'いるか'],
+  ['🐙', 'たこ'], ['🦀', 'かに'], ['🐢', 'かめ'], ['🦋', 'ちょうちょ'], ['🐞', 'てんとうむし'], ['🐧', 'ペンギン'],
+  ['🦁', 'ライオン'], ['🎈', 'ふうせん'], ['⚽', 'サッカーボール'], ['👑', 'おうかん'], ['💍', 'ゆびわ'], ['🔮', 'すいしょうだま']];
+const VISITORS = [['🐶', 'わんちゃん', 'あそびに きたよ！', '⚽'], ['🐻', 'くまさん', 'はちみつを どうぞ！', '🍯'],
+  ['🐧', 'ペンギンさん', 'おとどけものです！', '📦'], ['🐸', 'かえるさん', 'かさを かえしに きたよ！', '☂️'],
+  ['🐷', 'ぶたさん', 'ケーキを やいたよ！', '🍰'], ['🐰', 'うさぎさん', 'にんじん どうぞ！', '🥕'],
+  ['🦁', 'ライオンさん', 'おてがみです！', '💌'], ['🐘', 'ぞうさん', 'おはなを どうぞ！', '💐'],
+  ['🐱', 'ねこさん', 'おさかな もってきたよ！', '🐟'], ['🐼', 'パンダさん', 'いっしょに あそぼう！', '🎋'],
+  ['🐨', 'コアラさん', 'こんにちは！ あそぼうよ', '🌿'], ['🐯', 'とらさん', 'ボールで あそぼう！', '🏀'],
+  ['🐵', 'おさるさん', 'バナナを どうぞ！', '🍌'], ['🦒', 'きりんさん', 'りんごを どうぞ！', '🍎'],
+  ['🐮', 'うしさん', 'ぎゅうにゅうを どうぞ！', '🥛'], ['🐔', 'にわとりさん', 'たまごを どうぞ！', '🥚'],
+  ['🦊', 'きつねさん', 'どんぐりを どうぞ！', '🌰'], ['🐢', 'かめさん', 'ゆっくり きたよ！', '🍓'],
+  ['🦉', 'ふくろうさん', 'えほんを どうぞ！', '📕'], ['🎅', 'サンタさん', 'プレゼントだよ！', '🎁'],
+  ['🤖', 'ロボットさん', 'ピピッ こんにちは！', '🔧'], ['👽', 'うちゅうじんさん', 'おほしさまを どうぞ！', '⭐'],
+  ['🦄', 'ユニコーンさん', 'にじを もってきたよ！', '🌈']];
+const STOPS = [['🚉', 'えきまえ'], ['🌳', 'こうえん'], ['🦁', 'どうぶつえん'], ['🏫', 'ようちえん'], ['🛒', 'スーパー'],
+  ['🏥', 'びょういん'], ['🌊', 'うみ'], ['🎡', 'ゆうえんち'], ['📚', 'としょかん'], ['🏰', 'おしろ'], ['🗼', 'タワー'],
+  ['⛩️', 'じんじゃ'], ['⛰️', 'やま'], ['🚒', 'しょうぼうしょ'], ['🏟️', 'スタジアム'], ['🍰', 'ケーキやさん'],
+  ['🌸', 'さくらなみき'], ['🐄', 'ぼくじょう'], ['🏢', 'ビルの まえ'], ['🐟', 'すいぞくかん']];
+const SHOPS = [['🧸', 'おもちゃ うりば'], ['📚', 'ほんや さん'], ['🍦', 'アイス やさん'], ['🍽️', 'レストラン'],
+  ['👕', 'ふく やさん'], ['👟', 'くつ やさん'], ['🍰', 'ケーキ やさん'], ['🐶', 'ペット ショップ'], ['💐', 'はな やさん'],
+  ['📺', 'でんき やさん'], ['🥕', 'やお やさん'], ['🍞', 'パン やさん'], ['🎮', 'ゲーム コーナー'], ['🎨', 'おえかき ひろば']];
+let FLOORS = { 1: ['🚪', 'いりぐち'], 2: SHOPS[0], 3: SHOPS[1], 4: SHOPS[2], 5: SHOPS[3], 6: ['🎡', 'おくじょう ゆうえんち'] };
 const GACHA_ICON = `<svg viewBox="0 0 64 64" width="1em" height="1em" style="vertical-align:-.12em">
   <rect x="10" y="38" width="44" height="24" rx="5" fill="#e94b4b"/><circle cx="32" cy="24" r="21" fill="#d8f1ff" stroke="#fff" stroke-width="3"/>
   <circle cx="21" cy="17" r="6" fill="#a06cff"/><circle cx="33" cy="13" r="6" fill="#ffe14d"/><circle cx="44" cy="20" r="6" fill="#3fd07a"/>
   <circle cx="24" cy="30" r="7" fill="#ff5a5a"/><circle cx="39" cy="32" r="7" fill="#4d8bff"/>
   <circle cx="32" cy="51" r="7" fill="#fff"/><rect x="30.5" y="46" width="3" height="10" rx="1.5" fill="#e94b4b"/></svg>`;
-const STOPS = [['🚉', 'えきまえ'], ['🌳', 'こうえん'], ['🦁', 'どうぶつえん'], ['🏫', 'ようちえん'], ['🛒', 'スーパー'],
-               ['🏥', 'びょういん'], ['🌊', 'うみ'], ['🎡', 'ゆうえんち'], ['📚', 'としょかん']];
-const FLOORS = { 1: ['🚪', 'いりぐち'], 2: ['🧸', 'おもちゃ うりば'], 3: ['📚', 'ほんや さん'], 4: ['🍦', 'アイス やさん'],
-                 5: ['🍽️', 'レストラン'], 6: ['🎡', 'おくじょう ゆうえんち'] };
 
 const THEMES = [
   /* ---------- レジ：たべものを ピッ → おかいけい（2ステップ） ---------- */
   { id: 'reji', ico: '🛒', name: 'おみせの レジ', card: '#ff7a59', bg: '#ffe9dc', btn: '#ff5a5a', dark: '#c23b3b',
     init() {
-      this.cart = []; this.phase = 'scan';
+      this.cart = []; this.phase = 'scan'; this.goods = sample(GOODS, 6);
       disp.innerHTML = `<div class="reji"><div class="lcd"><span id="lcd1">いらっしゃいませ</span><span id="lcd2"></span></div>
         <div class="tray" id="tray"><em>かご</em></div><div class="shelf many" id="shelf"></div></div>`;
-      GOODS.forEach(g => { const b = btn('tb good', `<span>${g[0]}</span><small>${g[2]}えん</small>`); onTap(b, el => this.scan(g, el)); $('#shelf').appendChild(b); });
+      this.goods.forEach(g => { const b = btn('tb good', `<span>${g[0]}</span><small>${g[2]}えん</small>`); onTap(b, el => this.scan(g, el)); $('#shelf').appendChild(b); });
       setBig('おかいけい', false); setHint('たべものを タッチしてね'); guide($('#shelf'));
     },
     total() { return this.cart.reduce((a, g) => a + g[2], 0); },
     scan(g, el) {
       if (this.phase !== 'scan') { shake(el); return; }
       if (this.cart.length >= 5) { shake(el); say('かごが いっぱい！ おかいけいを おしてね'); guide(big); return; }
-      this.cart.push(g); SND.pi(); say(g[1]);
+      this.cart.push(g); SND.pi(); say(`${g[1]}、${g[2]}えん`);
       $('#lcd1').textContent = `${g[0]} ${g[2]}えん`; $('#lcd2').textContent = `${this.total()}えん`;
       $('#tray').innerHTML = this.cart.map(g => `<span>${g[0]}</span>`).join('');
       setBig('おかいけい', true); setHint('おかいけい を おしてね'); guide(big);
@@ -628,10 +701,7 @@ const THEMES = [
     async press() {
       if (this.phase === 'ring') {
         setBig('ピンポン', false); guide(null); SND.pinpon();
-        const v = this.v = pick([['🐶', 'わんちゃん', 'あそびに きたよ！', '⚽'], ['🐻', 'くまさん', 'はちみつを どうぞ！', '🍯'],
-          ['🐧', 'ペンギンさん', 'おとどけものです！', '📦'], ['🐸', 'かえるさん', 'かさを かえしに きたよ！', '☂️'],
-          ['🐷', 'ぶたさん', 'ケーキを やいたよ！', '🍰'], ['🐰', 'うさぎさん', 'にんじん どうぞ！', '🥕'],
-          ['🦁', 'ライオンさん', 'おてがみです！', '💌'], ['🐘', 'ぞうさん', 'おはなを どうぞ！', '💐']]);
+        const v = this.v = pick(VISITORS);
         await sleep(1100);
         $('#mon').innerHTML = `<span class="who">${v[0]}</span>`;
         say(`${v[1]}が きたよ！ ドアを あけてあげよう`);
@@ -655,10 +725,11 @@ const THEMES = [
         <div class="route" id="route"></div>
         <div class="road" id="road"><div class="scene">${sc}${sc}</div><span class="bs" id="bs"></span><span class="me"><span>🚌</span></span></div>
         <div class="sign" id="sign">つぎ とまります</div></div>`;
+      this.route = sample(STOPS); this.i = 0;
       setBig('とまります', false); setHint('');
       this.drive().catch(e => { if (e !== STOP) console.error(e); });
     },
-    st(k = 0) { return STOPS[(this.i + k) % STOPS.length]; },
+    st(k = 0) { return this.route[(this.i + k) % this.route.length]; },
     async drive() {
       let passes = 0;
       while (true) {
@@ -700,6 +771,8 @@ const THEMES = [
   /* ---------- エレベーター：かいの ボタン（または おおきい ボタン）を おすだけ ---------- */
   { id: 'elev', ico: '🛗', name: 'エレベーター', card: '#7d8ea3', bg: '#eef1f5', btn: '#ffb233', dark: '#c47e0c', floor: 1,
     init() {
+      const sh = sample(SHOPS, 4);
+      FLOORS = { 1: ['🚪', 'いりぐち'], 2: sh[0], 3: sh[1], 4: sh[2], 5: sh[3], 6: ['🎡', 'おくじょう ゆうえんち'] };
       const f = FLOORS[this.floor];
       disp.innerHTML = `<div class="elev"><div class="ecol"><div class="ind"><span id="arr"></span><b id="fl">${this.floor}</b></div>
         <div class="cab" id="cab"><span class="ins" id="ins">${f[0]}</span><span class="nm" id="fnm">${f[1]}</span><div class="dl"></div><div class="dr"></div></div></div>
@@ -729,19 +802,37 @@ const THEMES = [
       await sleep(1300); celebrate(); await sleep(2500); this.ready();
     } },
 
-  /* ---------- しんごう：おす → まつ → あおで わたる ---------- */
+  /* ---------- しんごう：おす → まつ → あおで わたる（スライド でも ボタン でも） ---------- */
   { id: 'sig', ico: '🚦', name: 'しんごう', card: '#f2b632', bg: '#fff6d8', btn: '#ffcc33', dark: '#c99a10', far: false,
     init() {
       disp.innerHTML = `<div class="cross"><div class="top"><div class="signal"><div class="r on">🧍</div><div class="g">🚶</div></div>
         <div class="side"><div class="meter" id="meter">${'<i></i>'.repeat(6)}</div><div class="wait" id="wt">おまちください</div></div></div>
-        <div class="zebra"><span class="kid ${this.far ? 'far' : ''}" id="kid">🧒</span></div></div>`;
+        <div class="zebra" id="zebra"><span class="arrow" id="arrow"></span><span class="kid ${this.far ? 'far' : ''}" id="kid">🧒</span></div></div>`;
+      const kid = $('#kid');
+      draggable(kid, {
+        start: () => this.phase === 'green',
+        move: e => {
+          const z = $('#zebra').getBoundingClientRect(), max = z.width - 12 - kid.offsetWidth;
+          const x = Math.max(0, Math.min(max, e.clientX - z.left - 6 - kid.offsetWidth / 2));
+          this.gen++; kid.style.transition = 'none'; kid.style.left = x + 'px'; kid.textContent = '🙋';
+          const p = this.far ? 1 - x / max : x / max;
+          if (p > .93 && this.phase === 'green') run(() => this.walk(true));
+        },
+        end: () => { if (this.phase === 'green') this.arm(); }
+      });
       this.toRed(false);
     },
     toRed(talk = true) {
-      this.phase = 'red'; this.gen = (this.gen || 0) + 1;
+      this.phase = 'red'; this.gen = (this.gen || 0) + 1; $('#arrow').textContent = '';
       $('.signal .r').classList.add('on'); $('.signal .g').classList.remove('on', 'blink');
       if (talk) say('あかに なったよ。とまってね');
       setBig('おす', true); setHint('わたりたいときは ボタンを おしてね'); guide(big);
+    },
+    arm() { // しばらく わたらないと あかに もどる
+      const g = ++this.gen;
+      (async () => { await sleep(10000); if (this.gen === g && this.phase === 'green') {
+        $('.signal .g').classList.add('blink'); await sleep(2000);
+        if (this.gen === g && this.phase === 'green') { const k = $('#kid'); k.style.transition = ''; k.style.left = ''; k.textContent = '🧒'; this.toRed(); } } })().catch(() => {});
     },
     async press() {
       if (this.phase === 'red') {
@@ -751,27 +842,32 @@ const THEMES = [
         for (let k = m.length - 1; k >= 0; k--) { await sleep(600); m[k].classList.remove('on'); }
         $('.signal .r').classList.remove('on'); $('.signal .g').classList.add('on'); $('#wt').classList.remove('on');
         SND.piyo(); say('あおに なったよ！ みぎと ひだりを みて、てを あげて わたろう');
-        this.phase = 'green'; setBig('🙋 わたる', true); setHint('てを あげて わたろう'); guide(big);
-        const g = this.gen; // しばらく わたらないと あかに もどる
-        (async () => { await sleep(10000); if (this.gen === g && this.phase === 'green') {
-          $('.signal .g').classList.add('blink'); await sleep(2000); if (this.gen === g && this.phase === 'green') this.toRed(); } })().catch(() => {});
-      } else if (this.phase === 'green') {
-        this.phase = 'walk'; setBig('わたってるよ', false); guide(null); setHint('');
-        const kid = $('#kid'); kid.textContent = '🙋'; kid.classList.add('walk'); this.far = !this.far; kid.classList.toggle('far', this.far);
-        SND.piyo(); await sleep(1300); SND.piyo(); await sleep(1400);
-        kid.classList.remove('walk'); kid.textContent = '🧒'; say('じょうずに わたれたね！');
-        await sleep(600); celebrate(); await sleep(1200);
-        $('.signal .g').classList.add('blink'); await sleep(1800); this.toRed(false);
+        this.phase = 'green'; $('#arrow').textContent = this.far ? '⬅' : '➡';
+        setBig('🙋 わたる', true); setHint('こどもを スライドして わたろう（ボタンでも OK）'); guide($('#kid'));
+        this.arm();
+      } else if (this.phase === 'green') return this.walk(false);
+    },
+    async walk(dragged) {
+      this.phase = 'walk'; this.gen++; setBig('わたってるよ', false); guide(null); setHint(''); $('#arrow').textContent = '';
+      const kid = $('#kid'); kid.textContent = '🙋'; this.far = !this.far;
+      if (dragged) { // ゆびで わたりきった：そのまま むこうがわへ
+        kid.style.transition = 'left .3s'; kid.classList.toggle('far', this.far); kid.style.left = ''; SND.piyo(); await sleep(700);
+      } else {
+        kid.style.transition = ''; kid.classList.add('walk'); kid.classList.toggle('far', this.far); kid.style.left = '';
+        SND.piyo(); await sleep(1300); SND.piyo(); await sleep(1400); kid.classList.remove('walk');
       }
+      kid.style.transition = ''; kid.textContent = '🧒'; say('じょうずに わたれたね！');
+      await sleep(600); celebrate(); await sleep(1200);
+      $('.signal .g').classList.add('blink'); await sleep(1800); this.toRed(false);
     } },
 
   /* ---------- でんしレンジ：（たべものを えらんで）あたため → チン ---------- */
   { id: 'mw', ico: '🍱', name: 'でんしレンジ', card: '#e86a92', bg: '#ffe6ee', btn: '#ff6f9a', dark: '#c4426b',
     init() {
-      this.f = null;
+      this.f = null; this.foods = sample(MWFOODS, 6);
       disp.innerHTML = `<div class="mwbox"><div class="mw"><div class="win" id="win"><span>🍽️</span></div>
         <div class="pnl"><div class="dig" id="dig">0:00</div><div class="knob"></div></div></div><div class="foods many" id="foods"></div></div>`;
-      MWFOODS.forEach(f => { const b = btn('tb', f[0]); onTap(b, el => this.choose(f, el)); $('#foods').appendChild(b); });
+      this.foods.forEach(f => { const b = btn('tb', f[0]); onTap(b, el => this.choose(f, el)); $('#foods').appendChild(b); });
       setBig('あたため', true); setHint('たべものを えらんで あたため を おしてね'); guide($('#foods'));
     },
     choose(f) {
@@ -780,7 +876,7 @@ const THEMES = [
       setHint('あたため を おしてね'); guide(big);
     },
     async press() {
-      if (!this.f) { this.choose(pick(MWFOODS)); await sleep(800); }
+      if (!this.f) { this.choose(pick(this.foods)); await sleep(800); }
       setBig('まってね', false); guide(null); setHint('できるまで まってね');
       $('#foods').classList.add('dim'); $('#win').classList.add('hot'); SND.pi(); say('ブーン');
       for (let s = 5; s > 0; s--) { if (s % 2) SND.hum(); $('#dig').textContent = `0:0${s}`; await sleep(1000); }
@@ -790,24 +886,40 @@ const THEMES = [
       await sleep(1200); celebrate(); await sleep(3000); this.init();
     } },
 
-  /* ---------- じはんき：おかねを いれる → のみものを タッチ ---------- */
+  /* ---------- じはんき：おかねを スライドで いれる → のみものを タッチ ---------- */
   { id: 'vm', ico: '🧃', name: 'じはんき', card: '#e94b4b', bg: '#ffe3e3', btn: '#4d8bff', dark: '#2f5fbf',
     init() {
-      this.money = 0; this.phase = 'coin';
-      disp.innerHTML = `<div class="vm"><div class="rows many" id="rows"></div><div class="money" id="money">0えん</div><div class="slot" id="slot"></div></div>`;
-      DRINKS.forEach(d => { const b = btn('dk', `${d[0]}<small>100えん</small><i></i>`); onTap(b, el => this.buy(d, el)); $('#rows').appendChild(b); });
-      this.refresh(); setBig('🪙 いれる', true); setHint('おかねを いれてね'); guide(big);
+      this.money = 0; this.phase = 'coin'; this.list = sample(DRINKS, 4);
+      disp.innerHTML = `<div class="vmwrap"><div class="vm"><div class="rows" id="rows"></div>
+        <div class="vmid"><div class="money" id="money">0えん</div><div class="cslot" id="cslot"><i></i></div></div>
+        <div class="slot" id="slot"></div></div>
+        <div class="coinbox"><div class="coin" id="coin">🪙</div><small>100えん</small></div></div>`;
+      this.list.forEach(d => { const b = btn('dk', `${d[0]}<small>100えん</small><i></i>`); onTap(b, el => this.buy(d, el)); $('#rows').appendChild(b); });
+      const coin = $('#coin'), cs = $('#cslot');
+      const near = e => { const r = cs.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < 80; };
+      draggable(coin, {
+        start: () => this.phase === 'coin',
+        move: (e, dx, dy) => { coin.style.transition = 'none'; coin.style.transform = `translate(${dx}px, ${dy}px) scale(1.15)`; cs.classList.toggle('hot', near(e)); },
+        end: (e, dx, dy) => {
+          cs.classList.remove('hot'); coin.style.transition = '';
+          if (Math.hypot(dx, dy) < 10 || near(e)) { coin.classList.add('used'); coin.style.transform = ''; run(() => this.insert()); }
+          else coin.style.transform = ''; // とどかなかったら もとに もどる
+        }
+      });
+      this.refresh(); setBig('🪙 いれる', true); setHint('おかねを スライドして いれてね（ボタンでも OK）'); guide(coin);
     },
     refresh() {
       $('#money').textContent = `${this.money}えん`;
       document.querySelectorAll('.dk').forEach(b => b.classList.toggle('lit', this.money >= 100));
     },
-    async press() {
-      this.money = 100; this.phase = 'buy'; SND.coin(); this.refresh(); say('チャリン！ のみものを えらんでね');
+    async insert() {
+      if (this.phase !== 'coin') return;
+      this.money = 100; this.phase = 'buy'; $('#coin').classList.add('used'); SND.coin(); this.refresh(); say('チャリン！ のみものを えらんでね');
       setBig('🪙 いれる', false); setHint('ひかっている のみものを タッチしてね'); guide($('#rows'));
     },
+    async press() { return this.insert(); },
     async buy(d, el) {
-      if (this.phase !== 'buy') { shake(el); say('さきに おかねを いれてね'); guide(big); return; }
+      if (this.phase !== 'buy') { shake(el); say('さきに おかねを いれてね'); guide($('#coin')); return; }
       this.phase = 'out'; this.money = 0; this.refresh(); guide(null); setHint('');
       SND.pi(); await sleep(500);
       $('#slot').innerHTML = `<span class="drop">${d[0]}</span>`; tone(120, 0, .3, 'square', .25, 45); tone(90, .08, .3, 'square', .2, 40);
@@ -816,25 +928,53 @@ const THEMES = [
       await sleep(800); celebrate(); await sleep(3000); this.init();
     } },
 
-  /* ---------- ガチャ：まわす → カプセルを あける ---------- */
+  /* ---------- ガチャ：ハンドルを まわす（ボタンでも）→ カプセルを あける ---------- */
   { id: 'gacha', ico: GACHA_ICON, name: 'ガチャガチャ', card: '#ff8c42', bg: '#fff0e0', btn: '#3fd07a', dark: '#24914f',
     init() {
-      this.phase = 'turn'; this.rot = this.rot || 0;
-      disp.innerHTML = `<div class="gacha"><div class="dome" id="dome">🔴🟡🔵🟢🟣🟠🔵🔴</div>
-        <div class="base"><div class="handle" id="handle">✚</div><span class="out" id="cap"></span></div></div>`;
+      this.phase = 'turn'; this.rot = this.rot || 0; this.acc = 0; this.clicks = 0;
+      const balls = sample(['🔴', '🟡', '🔵', '🟢', '🟣', '🟠', '🔵', '🔴', '🟢', '🟡'], 8).join('');
+      disp.innerHTML = `<div class="gacha"><div class="dome" id="dome">${balls}</div>
+        <div class="base"><div class="grip" id="grip"><div class="handle" id="handle" style="transform:rotate(${this.rot}deg)">✚</div></div><span class="out" id="cap"></span></div></div>`;
       onTap($('#cap'), () => this.open());
-      setBig('まわす', true); setHint('まわす を おしてね'); guide(big);
+      const h = $('#handle'); let last = 0, lx = 0, ly = 0;
+      const ang = e => { const r = h.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
+      draggable($('#grip'), { // ハンドルの まわり ぜんぶで まわせる
+        start: e => { if (this.phase !== 'turn') return false; last = ang(e); lx = e.clientX; ly = e.clientY; h.style.transition = 'none'; },
+        move: e => {
+          const a = ang(e); let d = a - last; if (d > 180) d -= 360; if (d < -180) d += 360; last = a;
+          const step = Math.hypot(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY;
+          // まるく まわしても、ごしごし こすっても まわる
+          this.spin(Math.min(40, Math.max(Math.abs(d), step * .5)));
+        },
+        end: (e, dx, dy) => { h.style.transition = ''; if (Math.hypot(dx, dy) < 8) this.spin(60); }
+      });
+      setBig('まわす', true); setHint('ハンドルを ぐるっと まわしてね（ボタンでも OK）'); guide(h);
+    },
+    spin(d) {
+      if (this.phase !== 'turn') return;
+      this.acc += d; this.rot += d; $('#handle').style.transform = `rotate(${this.rot}deg)`;
+      if (Math.floor(this.acc / 60) > this.clicks) {
+        this.clicks++; tone(700 - this.clicks * 80, 0, .06, 'square', .1);
+        const dm = $('#dome'); dm.classList.remove('shake'); void dm.offsetWidth; dm.classList.add('shake');
+      }
+      if (this.acc >= 180) { this.phase = 'wait'; run(() => this.out()); }
     },
     async press() {
       if (this.phase === 'open') return this.open();
+      if (this.phase !== 'turn') return;
       this.phase = 'wait'; setBig('まわす', false); guide(null); setHint('');
       SND.coin(); await sleep(400);
       for (let k = 0; k < 2; k++) {
         this.rot += 180; $('#handle').style.transform = `rotate(${this.rot}deg)`;
         $('#dome').classList.remove('shake'); void $('#dome').offsetWidth; $('#dome').classList.add('shake');
         tone(700, 0, .06, 'square', .1); tone(500, .12, .06, 'square', .1); tone(400, .24, .08, 'square', .1);
-        say(k ? 'ガチャン！' : 'ガチャ'); await sleep(600);
+        say(k ? '' : 'ガチャ'); await sleep(600);
       }
+      return this.out();
+    },
+    async out() {
+      setBig('まわす', false); guide(null); setHint('');
+      tone(500, 0, .06, 'square', .12); tone(350, .1, .1, 'square', .12); say('ガチャン！'); await sleep(500);
       const cap = $('#cap'); cap.textContent = pick(['🔴', '🟡', '🔵', '🟢', '🟣']); cap.classList.add('roll'); SND.pop();
       await sleep(600);
       this.phase = 'open'; setBig('あける', true); setHint('カプセルを あけよう'); guide(cap);
@@ -842,7 +982,7 @@ const THEMES = [
     async open() {
       if (this.phase !== 'open') return;
       this.phase = 'done'; setBig('あける', false); guide(null); setHint('');
-      const toy = pick([['🦖', 'きょうりゅう'], ['🚗', 'くるま'], ['🧸', 'くまのぬいぐるみ'], ['🤖', 'ロボット'], ['🚀', 'ロケット'], ['🦄', 'ユニコーン'], ['🚒', 'しょうぼうしゃ'], ['🐳', 'くじら']]);
+      const toy = pick(TOYS);
       const el = $('#cap'); SND.pop(); el.classList.remove('roll'); void el.offsetWidth; el.textContent = toy[0]; el.classList.add('roll');
       say(`やったー！ ${toy[1]}だ！`); await sleep(800); celebrate(); await sleep(3000); this.init();
     } },
