@@ -135,6 +135,8 @@ PILOT = ['home-' + k for k in ['reji', 'ping', 'bus', 'elev', 'sig', 'mw', 'vm',
 
 TITLES = {'home': 'ホームの ボタン', 'goods': 'レジの しょうひん', 'food': 'でんしレンジの たべもの', 'drink': 'じはんきの のみもの',
           'toy': 'ガチャの なかみ', 'visitor': 'ピンポンの おきゃくさん', 'stop': 'バスの ていりゅうじょ', 'shop': 'エレベーターの うりば'}
+HOME_JP = {'reji': 'おみせの レジ', 'ping': 'ピンポン', 'bus': 'バスの ボタン', 'elev': 'エレベーター',
+           'sig': 'しんごう', 'mw': 'でんしレンジ', 'vm': 'じはんき', 'gacha': 'ガチャガチャ'}
 EXTRA = {'visitor': ' character standing and waving hello, full body'}
 
 
@@ -194,7 +196,7 @@ def write_md(ready):
     def table(rows):
         out = ["| ✓ | ID（ファイル名） | なに | プロンプト |", "| --- | --- | --- | --- |"]
         for cat, name, fid, desc in rows:
-            out.append(f"| {'✅' if fid in done else '⬜'} | `{fid}` | {name} | `{prompt(cat, desc)}` |")
+            out.append(f"| {'✅' if fid in done else '⬜'} | `{fid}` | {HOME_JP.get(name, name) if cat == 'home' else name} | `{prompt(cat, desc)}` |")
         return out
     L += table([it for it in items if it[2] in PILOT]) + [""]
     L += ["## のこり（パイロットの あとで）", "", "同じ 画像を 使いまわす もの（例：レンジの ピザ＝レジの ピザ）は のぞいて あります。", ""]
